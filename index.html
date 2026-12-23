@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>일정정리 캘린더</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <h1 id="period" aria-live="polite"></h1>
+    <div class="nav">
+      <button type="button" id="prev" class="icon-btn" aria-label="이전">‹</button>
+      <button type="button" id="today" class="plain-btn">오늘</button>
+      <button type="button" id="next" class="icon-btn" aria-label="다음">›</button>
+    </div>
+  </div>
+  <div class="views" role="group" aria-label="보기 방식">
+    <button type="button" data-view="month">월간</button>
+    <button type="button" data-view="week">주간</button>
+    <button type="button" data-view="day">일간</button>
+  </div>
+</header>
+
+<p id="notice" class="notice" role="alert" hidden></p>
+<div class="tools">
+  <p id="today-status" class="today-status" role="status"></p>
+  <form id="quick" class="row">
+    <input id="quick-text" type="text" maxlength="200" autocomplete="off" enterkeyhint="go"
+      aria-label="한 줄로 일정 추가" placeholder="한 줄로 추가 (예: 금요일 3시 민수랑 저녁)">
+    <button type="submit" class="plain-btn">추가</button>
+  </form>
+  <div class="row">
+    <input id="search" type="search" maxlength="50" autocomplete="off"
+      aria-label="키워드나 날짜로 일정 찾기" placeholder="키워드, YYYY.MM.DD">
+    <select id="filter" aria-label="카테고리 골라 보기">
+      <option value="">모든 분류</option>
+    </select>
+  </div>
+</div>
+<section id="deadlines" class="deadlines" aria-label="다가오는 마감" hidden></section>
+<main id="main"></main>
+
+<footer class="backup">
+  <button type="button" id="backup" class="plain-btn">백업 저장</button>
+  <button type="button" id="restore" class="plain-btn">백업 불러오기</button>
+  <input id="restore-file" type="file" hidden aria-label="백업 파일 선택">
+  <p>일정과 첨부 파일은 이 기기에만 저장돼요. 가끔 백업해 두세요.</p>
+</footer>
+
+<button type="button" id="add" class="add-btn">+ 일정 추가</button>
+
+<dialog id="detail" aria-labelledby="detail-title">
+  <div class="detail">
+    <p id="detail-cat" class="tag"></p>
+    <h2 id="detail-title"></h2>
+    <dl id="detail-info"></dl>
+    <section id="detail-files" hidden>
+      <h3>첨부 파일</h3>
+      <ul id="detail-file-list" class="files"></ul>
+    </section>
+    <div class="actions">
+      <button type="button" id="delete" class="danger-btn">삭제</button>
+      <button type="button" id="detail-skip" class="danger-btn">이 날만 빼기</button>
+      <span class="spacer"></span>
+      <button type="button" id="detail-edit" class="plain-btn">수정</button>
+      <button type="button" id="detail-close" class="main-btn">닫기</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form id="form" novalidate>
+    <h2 id="editor-title"></h2>
+
+    <label>제목
+      <input name="title" type="text" maxlength="100" autocomplete="off" placeholder="예: 팀 회의">
+    </label>
+
+    <fieldset>
+      <legend>카테고리 <span id="auto-hint" class="hint"></span></legend>
+      <div id="cats" class="cats"></div>
+    </fieldset>
+
+    <div class="pair">
+      <label>날짜
+        <input name="date" type="date">
+      </label>
+      <label>마지막 날 (선택)
+        <input name="endDate" type="date">
+      </label>
+    </div>
+    <p id="date-hint" class="date-hint" role="status"></p>
+    <div class="pair">
+      <label>시작 시간
+        <input name="start" type="time">
+      </label>
+      <label>종료 시간
+        <input name="end" type="time">
+      </label>
+    </div>
+    <div class="pair repeat-pair">
+      <label>반복
+        <select name="repeat">
+          <option value="">안 함</option>
+          <option value="weekly">매주</option>
+          <option value="monthly">매월</option>
+          <option value="monthly-nth">매월 몇째 요일</option>
+          <option value="monthly-last">매월 마지막 요일</option>
+          <option value="yearly">매년</option>
+        </select>
+      </label>
+      <label id="until-box">반복 끝나는 날
+        <input name="until" type="date">
+      </label>
+    </div>
+    <p id="repeat-hint" class="hint">반복하는 모든 날짜에 함께 적용돼요. 위의 날짜는 반복을 시작하는 날이에요.</p>
+    <label>장소
+      <input name="place" type="text" maxlength="100" autocomplete="off">
+    </label>
+    <label>함께하는 사람
+      <input name="people" type="text" maxlength="200" autocomplete="off" placeholder="예: 민수, 지영">
+    </label>
+    <label>메모
+      <textarea name="memo" rows="3" maxlength="2000"></textarea>
+    </label>
+
+    <div class="attach">
+      <strong id="attach-label">첨부 파일</strong>
+      <ul id="edit-file-list" class="files"></ul>
+      <button type="button" id="pick-files" class="plain-btn">+ 파일 선택</button>
+      <input id="file-input" type="file" multiple hidden aria-labelledby="attach-label">
+    </div>
+
+    <p id="form-error" class="form-error" role="alert"></p>
+    <div class="actions">
+      <span class="spacer"></span>
+      <button type="button" id="cancel" class="plain-btn">취소</button>
+      <button type="submit" class="main-btn">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="split" aria-labelledby="split-title">
+  <form id="split-form" class="detail" novalidate>
+    <h2 id="split-title"></h2>
+    <p class="split-help">각각 따로 저장할까요? 제목과 날짜를 확인해 주세요.</p>
+    <div id="split-rows" class="list"></div>
+    <p id="split-error" class="form-error" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="split-cancel" class="plain-btn">취소</button>
+      <span class="spacer"></span>
+      <button type="button" id="split-one" class="plain-btn">하나로 저장</button>
+      <button type="submit" id="split-save" class="main-btn">각각 저장</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/categories.js"></script>
+<script src="js/dates.js"></script>
+<script src="js/holidays.js"></script>
+<script src="js/repeat.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/store.js"></script>
+<script src="js/backup.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
